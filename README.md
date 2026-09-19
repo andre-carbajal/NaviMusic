@@ -39,8 +39,10 @@ NaviMusic uses environment variables for configuration. You can also set these i
 | `YOUTUBE_POTOKEN` | YouTube PO Token. |
 | `YOUTUBE_VISITOR` | YouTube Visitor ID. |
 | `YOUTUBE_OAUTH2` | YouTube OAuth2 Code. |
+| `YOUTUBE_CIPHER_URL` | Optional private yt-cipher HTTP(S) base URL. Empty keeps the built-in cipher. |
+| `YOUTUBE_CIPHER_PASSWORD` | Required when a cipher URL is configured; must match the service's `API_TOKEN`. |
 
-> **Note:** For YouTube credentials, use a [PO Token generator](https://github.com/iv-org/youtube-trusted-session-generator). If `YOUTUBE_OAUTH2` is missing, follow the console instructions on the first run to authenticate.
+> **Note:** `YOUTUBE_OAUTH2` must contain a valid refresh token before startup. PO token and visitor data are optional; they do not replace OAuth in this application.
 
 ## Available Commands
 
@@ -81,21 +83,20 @@ NaviMusic uses Slash Commands for easy interaction.
 
 The Docker image includes the necessary Java 25 flags and environment variable support.
 
-### Local Development (with logs)
-```bash
-docker build -t navimusic-bot .
-docker run --env-file .env navimusic-bot
-```
-
 ## Production Mode
 
 For production environments, NaviMusic includes a `prod` profile that silences verbose "Song Added" logs, showing only Warnings and Errors to keep the console clean.
 
 ### Running in Production (Docker)
-The `Dockerfile` automatically activates the `prod` profile. To run it:
+Tagged releases are published to `ghcr.io/andre-carbajal/navimusic`. Set the bot credentials and `YOUTUBE_CIPHER_PASSWORD` in `.env`, then pull and start the production stack:
 ```bash
-docker run -d --restart always --env-file .env --name navimusic anvian/navi-music
+docker compose -f compose.prod.yml pull
+docker compose -f compose.prod.yml up -d
 ```
+
+`latest` is the default. For a reproducible deployment, set `NAVIMUSIC_VERSION=4.3.0` (or another published release) in `.env`. The production cipher is reachable only from the private Compose network; unlike the development stack, port 8001 is not published on the host.
+
+After the first release publishes the GitHub package, confirm its visibility is **Public** under the repository or organization package settings. GHCR packages may otherwise require `docker login ghcr.io` before production can pull them.
 
 ### Running in Production (Manual)
 If running the JAR manually, add the profile flag:

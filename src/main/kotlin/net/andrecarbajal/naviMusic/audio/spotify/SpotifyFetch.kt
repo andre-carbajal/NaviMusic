@@ -30,7 +30,7 @@ class SpotifyFetch(private val tokenProvider: SpotifyTokenProvider) {
             val playlistFuture = spotify.getPlaylist(id).build().executeAsync()
             val playlist = playlistFuture.join()
 
-            val songIDs = playlist.tracks.items.map { it.track.id }
+            val songIDs = playlist.items.items.map { it.item.id }
             val tracks = mutableListOf<Track>()
 
             if (songIDs.size > 50) {

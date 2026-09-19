@@ -1,13 +1,27 @@
-name: Navi Music
+name: navimusic
 
 services:
   navimusic:
-    image: anvian/navi-music:4.2.2
+    build: .
+    image: navimusic:local
     restart: unless-stopped
+    depends_on:
+      - yt-cipher
     environment:
       DISCORD_TOKEN: ${DISCORD_TOKEN}
       SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID}
       SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET}
-      YOUTUBE_POTOKEN: ${YOUTUBE_POTOKEN}
-      YOUTUBE_VISITOR: ${YOUTUBE_VISITOR}
+      YOUTUBE_POTOKEN: ${YOUTUBE_POTOKEN:-}
+      YOUTUBE_VISITOR: ${YOUTUBE_VISITOR:-}
       YOUTUBE_OAUTH2: ${YOUTUBE_OAUTH2}
+      YOUTUBE_CIPHER_URL: http://yt-cipher:8001
+      YOUTUBE_CIPHER_PASSWORD: ${YOUTUBE_CIPHER_PASSWORD:?Set YOUTUBE_CIPHER_PASSWORD}
+
+  yt-cipher:
+    image: ghcr.io/kikkia/yt-cipher:master
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8001:8001"
+    environment:
+      OVERRIDE_PLAYER_VARIANT: IAS
+      API_TOKEN: ${YOUTUBE_CIPHER_PASSWORD:?Set YOUTUBE_CIPHER_PASSWORD}

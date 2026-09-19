@@ -2,6 +2,7 @@ package net.andrecarbajal.naviMusic.audio
 
 import com.sedmelluq.discord.lavaplayer.player.AudioPlayer
 import com.sedmelluq.discord.lavaplayer.player.event.AudioEventAdapter
+import com.sedmelluq.discord.lavaplayer.tools.FriendlyException
 import com.sedmelluq.discord.lavaplayer.track.AudioTrack
 import com.sedmelluq.discord.lavaplayer.track.AudioTrackEndReason
 import net.dv8tion.jda.api.entities.Guild
@@ -83,24 +84,22 @@ class TrackScheduler(
     }
 
     private fun onTrackEndSerial(player: AudioPlayer, track: AudioTrack, endReason: AudioTrackEndReason) {
-        if (endReason.mayStartNext) {
-            if (isRepeating) {
-                player.startTrack(track.makeClone(), false)
-                checkDisconnect()
-                return
-            }
-            nextTrack()
-            checkDisconnect()
-            return
-        }
-
         if (endReason == AudioTrackEndReason.LOAD_FAILED) {
             log.error("Error playing {} ({})", track.info.title, track.info.uri)
             nextTrack()
-            checkDisconnect()
+        } else if (endReason.mayStartNext) {
+            if (isRepeating && endReason == AudioTrackEndReason.FINISHED) {
+                player.startTrack(track.makeClone(), false)
+            } else {
+                nextTrack()
+            }
         }
 
         checkDisconnect()
+    }
+
+    override fun onTrackException(player: AudioPlayer, track: AudioTrack, exception: FriendlyException) {
+        log.error("Playback failed for {} ({})", track.info.title, track.info.uri, exception)
     }
 
     override fun onTrackStart(player: AudioPlayer, track: AudioTrack) {
@@ -130,9 +129,14 @@ class TrackScheduler(
         val member = track.getUserData(Member::class.java)
 
         if (member != null) {
-            log.info("Playing {} in {} requested by {}", track.info.title, member.guild.name, member.effectiveName)
+            log.info(
+                "Starting playback {} in {} requested by {}",
+                track.info.title,
+                member.guild.name,
+                member.effectiveName
+            )
         } else {
-            log.info("Playing {}", track.info.title)
+            log.info("Starting playback {}", track.info.title)
         }
     }
 }

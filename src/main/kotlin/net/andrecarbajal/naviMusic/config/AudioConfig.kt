@@ -4,6 +4,7 @@ import com.sedmelluq.discord.lavaplayer.player.AudioPlayerManager
 import com.sedmelluq.discord.lavaplayer.player.DefaultAudioPlayerManager
 import com.sedmelluq.discord.lavaplayer.source.AudioSourceManagers
 import dev.lavalink.youtube.YoutubeAudioSourceManager
+import dev.lavalink.youtube.YoutubeSourceOptions
 import dev.lavalink.youtube.clients.*
 import dev.lavalink.youtube.clients.skeleton.Client
 import net.andrecarbajal.naviMusic.audio.MusicService
@@ -13,6 +14,24 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import java.net.URI
+
+internal fun youtubeSourceOptions(cipherUrl: String, cipherPassword: String): YoutubeSourceOptions {
+    val options = YoutubeSourceOptions().setAllowSearch(true)
+    if (cipherUrl.isBlank()) return options
+    val uri = runCatching { URI(cipherUrl) }.getOrNull()
+    require(
+        uri != null && uri.scheme in listOf("http", "https") && !uri.host.isNullOrBlank() &&
+                uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
+                (uri.port == -1 || uri.port in 1..65535)
+    ) {
+        "YOUTUBE_CIPHER_URL must be an HTTP(S) URL without credentials, query or fragment"
+    }
+    require(cipherPassword.isNotBlank() && '\r' !in cipherPassword && '\n' !in cipherPassword) {
+        "YOUTUBE_CIPHER_PASSWORD must be nonblank and contain no line breaks when cipher is enabled"
+    }
+    return options.setRemoteCipher(cipherUrl.trimEnd('/'), cipherPassword, "NaviMusic")
+}
 
 @Configuration
 class AudioConfig(private val musicService: MusicService) : ListenerAdapter() {
@@ -28,8 +47,15 @@ class AudioConfig(private val musicService: MusicService) : ListenerAdapter() {
     @Value($$"${app.youtube.oauth2}")
     private lateinit var oAuthToken: String
 
+    @Value($$"${app.youtube.cipher.url}")
+    private lateinit var cipherUrl: String
+
+    @Value($$"${app.youtube.cipher.password}")
+    private lateinit var cipherPassword: String
+
     @Bean
     fun setupAudioSources(): AudioPlayerManager {
+        val options = youtubeSourceOptions(cipherUrl, cipherPassword)
         val playerManager = DefaultAudioPlayerManager()
 
         if (poToken.isNotBlank() && poToken != "null") {
@@ -43,6 +69,13 @@ class AudioConfig(private val musicService: MusicService) : ListenerAdapter() {
             throw RuntimeException("YouTube OAuth token is mandatory. Please provide a valid 'app.youtube.oauth2' in application.properties or as an environment variable.")
         }
 
+        // TV compatibility: upstream fix b33460b; remove when the dependency includes it.
+        Tv.BASE_CONFIG.withUserAgent(
+            "Mozilla/5.0 (PlayStation; PlayStation 4/12.00) " +
+                    "AppleWebKit/605.1.15 (KHTML, like Gecko) " +
+                    "Version/16.0 Safari/605.1.15"
+        )
+
         val clients = arrayOf<Client>(
             Tv(),
             AndroidVrWithThumbnail(),
@@ -52,7 +85,8 @@ class AudioConfig(private val musicService: MusicService) : ListenerAdapter() {
             WebWithThumbnail()
         )
 
-        val youtube = YoutubeAudioSourceManager(true, *clients)
+        val youtube = YoutubeAudioSourceManager(options, *clients)
+        log.info("YouTube remote cipher {}", if (cipherUrl.isBlank()) "disabled" else "enabled")
         youtube.useOauth2(oAuthToken, true)
         log.info("YouTube OAuth enabled with {} clients (Priority: TV)", clients.size)
 
