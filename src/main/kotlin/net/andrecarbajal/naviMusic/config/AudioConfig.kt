@@ -1,8 +1,17 @@
 package net.andrecarbajal.naviMusic.config
 
+import com.sedmelluq.discord.lavaplayer.container.MediaContainerRegistry
 import com.sedmelluq.discord.lavaplayer.player.AudioPlayerManager
 import com.sedmelluq.discord.lavaplayer.player.DefaultAudioPlayerManager
-import com.sedmelluq.discord.lavaplayer.source.AudioSourceManagers
+import com.sedmelluq.discord.lavaplayer.source.bandcamp.BandcampAudioSourceManager
+import com.sedmelluq.discord.lavaplayer.source.beam.BeamAudioSourceManager
+import com.sedmelluq.discord.lavaplayer.source.getyarn.GetyarnAudioSourceManager
+import com.sedmelluq.discord.lavaplayer.source.http.HttpAudioSourceManager
+import com.sedmelluq.discord.lavaplayer.source.nico.NicoAudioSourceManager
+import com.sedmelluq.discord.lavaplayer.source.soundcloud.SoundCloudAudioSourceManager
+import com.sedmelluq.discord.lavaplayer.source.twitch.TwitchStreamAudioSourceManager
+import com.sedmelluq.discord.lavaplayer.source.vimeo.VimeoAudioSourceManager
+import com.sedmelluq.discord.lavaplayer.source.yamusic.YandexMusicAudioSourceManager
 import dev.lavalink.youtube.YoutubeAudioSourceManager
 import dev.lavalink.youtube.YoutubeSourceOptions
 import dev.lavalink.youtube.clients.*
@@ -92,10 +101,17 @@ class AudioConfig(private val musicService: MusicService) : ListenerAdapter() {
 
         playerManager.registerSourceManager(youtube)
 
-        AudioSourceManagers.registerRemoteSources(
-            playerManager,
-            com.sedmelluq.discord.lavaplayer.source.youtube.YoutubeAudioSourceManager::class.java
-        )
+        listOf(
+            YandexMusicAudioSourceManager(true),
+            SoundCloudAudioSourceManager.createDefault(),
+            BandcampAudioSourceManager(),
+            VimeoAudioSourceManager(),
+            TwitchStreamAudioSourceManager(),
+            BeamAudioSourceManager(),
+            GetyarnAudioSourceManager(),
+            NicoAudioSourceManager(),
+            HttpAudioSourceManager(MediaContainerRegistry.DEFAULT_REGISTRY)
+        ).forEach(playerManager::registerSourceManager)
 
         return playerManager
     }

@@ -6,16 +6,14 @@ import java.awt.GraphicsEnvironment
 @Component
 class UIManager {
     fun checkGui(args: Array<String>) {
-        var isGuiVisible = true
-
         if (args.any { it == "nogui" }) {
             System.setProperty("java.awt.headless", "true")
-            isGuiVisible = false
+            return
         }
 
         if (!GraphicsEnvironment.isHeadless()) {
             val consoleUI = ConsoleUI()
-            consoleUI.setVisible(isGuiVisible)
+            consoleUI.setVisible(true)
         }
     }
 }

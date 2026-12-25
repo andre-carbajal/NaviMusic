@@ -1,9 +1,5 @@
-### Reliable YouTube playback
+### Dependency updates and smaller Docker image
 
-- Added optional remote `yt-cipher` configuration through `YOUTUBE_CIPHER_URL` and
-  `YOUTUBE_CIPHER_PASSWORD`, allowing current YouTube player signatures to be resolved
-  without exposing signed stream URLs to a public service.
-- Applied the upstream PlayStation 4 User-Agent workaround for YouTube's TV client.
-- Fixed failed tracks being treated as normal continuations: `LOAD_FAILED` now advances
-  exactly once, repeat mode only repeats successfully finished tracks, and playback
-  exceptions are logged without advancing the queue a second time.
+- Updated Spring Boot to `4.2.1`, Kotlin to `2.5.0`, JDA to `6.8.0`, and `spotify-web-api-java` to `11.0.0` (keeping `jdave` at `0.1.8` to avoid the `0.1.9` MLS voice encryption issue).
+- Replaced deprecated `getSeveralTracks` calls in Spotify playlist fetching with direct track extraction from `playlist.items`, and registered Lavaplayer's remote audio sources directly without referencing the deprecated YouTube source class.
+- Optimized the Docker image using a `jlink` custom Java 25 runtime on `gcr.io/distroless/cc-debian13:nonroot` and architecture-specific native binary pruning, cutting image size from 652 MB to 249 MB.
